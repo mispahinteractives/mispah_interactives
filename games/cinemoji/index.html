@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Cinemoji</title>
+    
+    <meta name="description" content="Match movies to emojis in Cinemoji, the free browser movie quiz. Play chapters, earn stars and test your movie knowledge.">
+    <script src="web-ads.js"></script>
+    
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="fonts/fonts.css">
+    <style>
+        body {
+            /* the canvas fills the window; white matches the game's pages, so
+               a rounding pixel at an edge never shows as a coloured line */
+            background-color: #ffffff;
+            overflow: hidden;
+            margin: auto;
+            width: 100%;
+        }
+        
+        /* HTML appears before Phaser boots. Use the same white cinema
+           backdrop and emerald controls as the game itself. */
+        #loader {
+            --logo: min(78vw, 390px);
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff url('assets/runtime/loader-background.webp') center / cover no-repeat;
+            transition: opacity 380ms ease-in-out;
+        }
+        #loader.done { opacity: 0; pointer-events: none; }
+        #loader-logo {
+            width: var(--logo);
+            height: calc(var(--logo) * .62);
+            /* The supplied image includes transparent margins. Position the
+               original artwork with breathing room around every edge. */
+            background: url('assets/loader/mizpha-logo.webp') center / 145% auto no-repeat;
+            filter: drop-shadow(0 9px 9px rgba(35, 24, 70, .12));
+        }
+        #loader-label {
+            margin: 22px 0 16px;
+            color: #253b67;
+            font: 600 clamp(16px, 3.8vw, 19px) CinemaRounded, sans-serif;
+        }
+        #loader-track {
+            width: min(61vw, 290px);
+            height: 25px;
+            box-sizing: border-box;
+            padding: 4px;
+            border: 1px solid #ffffff;
+            border-radius: 30px;
+            background: linear-gradient(#e7edf4, #f6f8fb);
+            box-shadow: inset 0 2px 4px rgba(31, 53, 83, .13),
+                0 3px 0 #ffffff, 0 7px 16px rgba(37, 61, 99, .12);
+        }
+        #loader-fill {
+            position: relative;
+            width: 0;
+            height: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            background: linear-gradient(#66f5ce 0%, #0bdaa0 28%, #00c58a 68%, #009e6d 100%);
+            box-shadow: inset 0 1px 1px #b6ffe9, inset 0 -2px 1px rgba(0, 105, 72, .25);
+            transition: width 150ms linear;
+        }
+        #loader-fill::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.48) 50%, transparent 80%);
+            transform: translateX(-110%);
+            animation: loader-sheen 1.8s ease-in-out infinite;
+        }
+        @keyframes loader-sheen { to { transform: translateX(110%); } }
+        @media (prefers-reduced-motion: reduce) {
+            #loader, #loader-fill { transition: none !important; }
+            #loader-fill::before { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loader" aria-label="Loading Cinemoji">
+        <div id="loader-logo" role="img" aria-label="Mizpha Games"></div>
+        <div id="loader-label">Loading…</div>
+        <div id="loader-track" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loader-fill"></div></div>
+    </div>
+
+    <script>
+        // Asset progress fills the bar, then it finishes smoothly before
+        // revealing the fully constructed game screen.
+        var LOADER = { share: 0.5, fill: 600, least: 250, hold: 120, settle: 50, fade: 380 };
+
+        function loaderFill(share, ms, ease) {
+            var fill = document.getElementById('loader-fill');
+            if (!fill) return;
+            if (ms !== undefined) fill.style.transition = 'width ' + ms + 'ms ' + ease;
+            share = Math.max(0, Math.min(1, share));
+            fill.style.width = (share * 100) + '%';
+            document.getElementById('loader-track').setAttribute('aria-valuenow', Math.round(share * 100));
+        }
+
+        // BootScene reports how much has arrived (0..1)
+        var loaderShare = 0;
+        window.setLoaderProgress = function(progress) {
+            loaderShare = Math.max(0, Math.min(1, progress)) * LOADER.share;
+            loaderFill(loaderShare);
+        };
+
+        // everything is in: run the bar to full, then hand over
+        window.finishLoader = function(done) {
+            var ms = Math.max(LOADER.least, LOADER.fill * (1 - loaderShare));
+            loaderFill(1, ms, 'cubic-bezier(0.39, 0.575, 0.565, 1)');
+            setTimeout(done, ms + LOADER.hold);
+        };
+
+        // the title is up underneath: fade the page off it, then drop it
+        window.hideLoader = function() {
+            var loader = document.getElementById('loader');
+            if (!loader || loader.classList.contains('done')) return;
+            setTimeout(function() {
+                loader.classList.add('done');
+                setTimeout(function() {
+                    if (loader.parentNode) loader.parentNode.removeChild(loader);
+                }, LOADER.fade + 20);
+            }, LOADER.settle);
+        };
+    </script>
+
+    <script>
+        // Load Web Fonts
+        var fonts = ['FredokaOne_Regular.otf'];
+
+        var fontDiv = document.createElement('fonts-to-load');
+        document.body.appendChild(fontDiv);
+
+        for (var i = 0; i < fonts.length; i++) {
+            fonts[i] = fonts[i].substr(0, fonts[i].lastIndexOf('.'));
+
+            var div = document.createElement('font-div');
+            div.id = fonts[i];
+            div.style.fontFamily = fonts[i];
+            div.style.position = 'absolute';
+            div.style.top = 0;
+            div.style.left = 0;
+            div.style.visibility = 'hidden';
+            div.innerHTML = 'Hello world.';
+            fontDiv.appendChild(div);
+        }
+
+        setTimeout(function() {
+            document.body.removeChild(fontDiv);
+        }, 500);
+    </script>
+<script type="text/javascript" src="./bundle.min.js"></script></body>
+
+</html>

@@ -38,6 +38,16 @@ window.MG = {
 
   games: [
     {
+      id: 'cinemoji',
+      name: 'Cinemoji',
+      genre: 'Movie emoji quiz',
+      blurb: 'Match famous movies to their emojis. Discover chapters, earn stars, and test your movie knowledge in a colourful cinematic quiz.',
+      cover: 'assets/img/games/cinemoji-title.jpg',
+      screens: ['assets/img/games/cinemoji-play.jpg', 'assets/img/games/cinemoji-chapters.jpg'],
+      color: '#ffb21f',
+      stores: { appStore: 'https://apps.apple.com/app/id6832949134', playStore: 'https://play.google.com/store/apps/details?id=com.cinemoji.game', web: 'games/cinemoji/' }
+    },
+    {
       id: 'animal-cafe',
       name: 'Animal Café',
       genre: 'Match-3 puzzle',

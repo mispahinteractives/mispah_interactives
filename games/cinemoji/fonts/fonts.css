@@ -1,0 +1,10 @@
+@font-face {
+    font-family: 'FredokaOne_Regular';
+    src: url('../fonts/FredokaOne_Regular.otf') format("opentype")
+}
+@font-face {
+    font-family: CinemaRounded;
+    src: url("../fonts/CinemaRounded.ttf") format("truetype");
+    font-weight: 300 700;
+    font-style: normal;
+}
